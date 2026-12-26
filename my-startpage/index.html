@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Новая вкладка</title>
+<style>
+  :root {
+    --btn-bg: #4285f4;
+    --arrow-color: #ffffff;
+    --bar-border: rgba(255, 255, 255, 0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+  body {
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #1a1c20 0%, #2d3436 100%);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    color: #fff;
+    transition: background-image 0.3s ease;
+  }
+
+  /* Контейнер для пользовательских виджетов */
+  .widgets-area {
+    position: fixed;
+    top: 24px;
+    left: 24px;
+    right: 90px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .widget-card {
+    pointer-events: auto;
+    background: rgba(25, 27, 30, 0.72);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 18px;
+    padding: 14px 18px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    max-width: 100%;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Кнопка "Все сервисы" (сетка в правом верхнем углу) */
+  .apps-wrapper {
+    position: fixed;
+    top: 20px;
+    right: 24px;
+    z-index: 60;
+  }
+
+  .apps-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(34, 36, 40, 0.75);
+    backdrop-filter: blur(12px);
+    color: #d0d3d8;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s, transform 0.15s, color 0.2s;
+  }
+  .apps-btn:hover, .apps-btn.active {
+    background: rgba(55, 58, 64, 0.92);
+    color: #fff;
+    transform: scale(1.04);
+  }
+
+  /* Выпадающая панель сервисов */
+  .apps-popover {
+    position: absolute;
+    top: 52px;
+    right: 0;
+    width: 340px;
+    background: rgba(30, 32, 36, 0.94);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 22px;
+    padding: 16px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .apps-popover.open { display: flex; }
+
+  .service-search {
+    display: flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .service-search svg {
+    width: 16px;
+    height: 16px;
+    stroke: #8e9299;
+    flex-shrink: 0;
+  }
+  .service-search input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #fff;
+    font-size: 13px;
+  }
+  .service-search input::placeholder { color: #8e9299; }
+
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px 6px;
+    max-height: 270px;
+    overflow-y: auto;
+    padding: 2px;
+  }
+
+  .service-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-decoration: none;
+    color: #dcdfe4;
+    padding: 8px 4px;
+    border-radius: 12px;
+    transition: background 0.15s, transform 0.15s;
+  }
+  .service-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    transform: translateY(-2px);
+  }
+  .service-item img {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    margin-bottom: 6px;
+    object-fit: contain;
+    background: rgba(255, 255, 255, 0.08);
+    padding: 5px;
+  }
+  .service-item span {
+    font-size: 11px;
+    text-align: center;
+    line-height: 1.2;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .service-del {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 75, 75, 0.9);
+    color: #fff;
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
+    cursor: pointer;
+    display: none;
+  }
+  .service-item:hover .service-del { display: block; }
+
+  .add-service-toggle {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px dashed rgba(255, 255, 255, 0.2);
+    color: #ccc;
+    border-radius: 11px;
+    padding: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .add-service-toggle:hover { background: rgba(255, 255, 255, 0.13); color: #fff; }
+
+  .add-service-form {
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .add-service-form.open { display: flex; }
+  .add-service-form input {
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: #141518;
+    color: #fff;
+    font-size: 12px;
+    outline: none;
+  }
+
+  /* Поисковый блок в стиле ya.ru с кастомной обводкой */
+  .search-wrapper {
+    width: 100%;
+    max-width: 820px;
+    padding: 0 24px;
+    transform: translateY(-18px);
+    z-index: 20;
+    position: relative;
+  }
+
+  .yandex-bar {
+    display: flex;
+    align-items: flex-start;
+    width: 100%;
+    min-height: 64px;
+    padding: 10px 12px;
+    border-radius: 32px;
+    background: rgba(34, 36, 40, 0.88);
+    backdrop-filter: blur(16px);
+    border: 1.5px solid var(--bar-border);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+  }
+
+  .yandex-bar:focus-within {
+    background: rgba(38, 40, 45, 0.96);
+  }
+
+  .engine-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s, transform 0.15s;
+    padding: 7px;
+  }
+  .engine-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    transform: scale(1.05);
+  }
+  .engine-btn svg {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 50%;
+  }
+
+  .engine-menu {
+    position: absolute;
+    top: 72px;
+    left: 24px;
+    background: #232529;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 16px;
+    padding: 6px;
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+    min-width: 185px;
+    z-index: 50;
+  }
+  .engine-menu.open { display: flex; }
+
+  .engine-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: #e4e4e4;
+    font-size: 14px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s;
+  }
+  .engine-option:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+  .engine-option svg { width: 22px; height: 22px; flex-shrink: 0; }
+
+  .yandex-bar textarea.search-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #fff;
+    font-size: 17px;
+    line-height: 1.45;
+    padding: 9px 14px;
+    min-width: 0;
+    height: 44px;
+    max-height: 220px;
+    resize: none;
+    overflow-y: auto;
+    font-family: inherit;
+  }
+  .yandex-bar textarea.search-input::placeholder { color: rgba(255, 255, 255, 0.45); }
+
+  .bar-actions {
+    display: flex;
+    align-items: center;
+    height: 44px;
+    flex-shrink: 0;
+  }
+
+  .clear-btn {
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.45);
+    cursor: pointer;
+    padding: 0 12px;
+    height: 44px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s;
+  }
+  .clear-btn.visible { display: flex; }
+  .clear-btn:hover { color: #fff; }
+
+  /* Круглая кнопка отправки со стрелкой (настраиваемые цвета) */
+  .submit-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: none;
+    background: var(--btn-bg);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: filter 0.2s, transform 0.15s, background 0.2s;
+  }
+  .submit-btn:hover { filter: brightness(1.12); transform: scale(1.04); }
+  .submit-btn svg {
+    width: 20px;
+    height: 20px;
+    stroke: var(--arrow-color);
+    stroke-width: 2.5;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    margin-left: 2px;
+    transition: stroke 0.2s;
+  }
+
+  .ai-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 10px;
+    padding: 0 16px;
+    height: 44px;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #e8eaed;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    flex-shrink: 0;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .ai-pill:hover {
+    background: rgba(66, 133, 244, 0.22);
+    border-color: rgba(138, 180, 248, 0.45);
+    color: #fff;
+  }
+  .ai-sparkle {
+    width: 18px;
+    height: 18px;
+    fill: url(#geminiGrad);
+  }
+
+  /* Выдвижная панель внизу */
+  .dock-trigger {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 150px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    padding-bottom: 24px;
+    z-index: 15;
+  }
+
+  .dock-hint {
+    position: fixed;
+    bottom: 8px;
+    width: 48px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.35);
+    transition: opacity 0.3s;
+  }
+  .dock-trigger:hover .dock-hint { opacity: 0; }
+
+  .dock {
+    display: flex;
+    gap: 14px;
+    padding: 14px 20px;
+    border-radius: 22px;
+    background: rgba(25, 27, 30, 0.75);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    transform: translateY(135%);
+    opacity: 0;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    max-width: 90vw;
+    overflow-x: auto;
+  }
+
+  .dock-trigger:hover .dock,
+  body:has(.yandex-bar textarea:focus) .dock {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  .tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-decoration: none;
+    color: #e0e0e0;
+    width: 82px;
+    flex-shrink: 0;
+    padding: 10px 6px;
+    border-radius: 14px;
+    transition: background 0.2s, transform 0.2s;
+  }
+  .tile:hover {
+    background: rgba(255, 255, 255, 0.12);
+    transform: translateY(-3px);
+    color: #fff;
+  }
+  .tile img {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    object-fit: contain;
+    background: rgba(255, 255, 255, 0.08);
+    padding: 4px;
+  }
+  .tile span {
+    font-size: 12px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+  }
+
+  /* Кнопка настроек */
+  .settings-btn {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(25, 27, 30, 0.65);
+    backdrop-filter: blur(10px);
+    color: #ccc;
+    font-size: 18px;
+    cursor: pointer;
+    opacity: 0.35;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .settings-btn:hover {
+    opacity: 1;
+    transform: rotate(30deg);
+    color: #fff;
+  }
+
+  /* Модальное окно настроек */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(6px);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: #1e2024;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 18px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 24px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  }
+  .modal h2 { font-size: 18px; margin-bottom: 18px; font-weight: 600; }
+  .section { margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 16px; }
+  .section:last-of-type { border-bottom: none; padding-bottom: 0; }
+  .section > label { display: block; font-size: 13px; color: #aaa; margin-bottom: 10px; font-weight: 500; }
+
+  .color-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.04);
+    padding: 8px 12px;
+    border-radius: 12px;
+    margin-bottom: 8px;
+    gap: 10px;
+  }
+  .color-row span {
+    font-size: 13px;
+    color: #e4e4e4;
+  }
+  .color-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .color-circle {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    padding: 0;
+    overflow: hidden;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+  }
+  .color-circle::-webkit-color-swatch-wrapper { padding: 0; }
+  .color-circle::-webkit-color-swatch { border: none; border-radius: 50%; }
+  .color-circle::-moz-color-swatch { border: none; border-radius: 50%; }
+
+  .hex-input {
+    width: 88px !important;
+    padding: 6px 9px !important;
+    font-family: monospace;
+    text-transform: uppercase;
+    text-align: center;
+    font-size: 12px !important;
+  }
+
+  .btn {
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: none;
+    font-size: 13px;
+    cursor: pointer;
+    background: #3a7afe;
+    color: #fff;
+    transition: background 0.2s;
+  }
+  .btn:hover { background: #2968e8; }
+  .btn-secondary { background: rgba(255, 255, 255, 0.1); color: #ddd; }
+  .btn-secondary:hover { background: rgba(255, 255, 255, 0.18); }
+
+  .row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .row input, .modal textarea, .hex-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #141518;
+    color: #fff;
+    font-size: 13px;
+    outline: none;
+  }
+  .modal textarea {
+    min-height: 85px;
+    font-family: monospace;
+    resize: vertical;
+    margin-bottom: 8px;
+  }
+
+  .items-list {
+    max-height: 120px;
+    overflow-y: auto;
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .del-btn {
+    background: none;
+    border: none;
+    color: #ff6b6b;
+    cursor: pointer;
+    font-size: 15px;
+    padding: 0 4px;
+  }
+  .modal-footer { display: flex; justify-content: flex-end; margin-top: 12px; }
+</style>
+</head>
+<body>
+
+  <!-- Градиент для иконки Google AI -->
+  <svg width="0" height="0" style="position:absolute;">
+    <defs>
+      <linearGradient id="geminiGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#4285f4"/>
+        <stop offset="50%" stop-color="#9b72cb"/>
+        <stop offset="100%" stop-color="#d96570"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- Зона пользовательских виджетов -->
+  <div class="widgets-area" id="widgetsArea"></div>
+
+  <!-- Меню "Сервисы" в правом верхнем углу -->
+  <div class="apps-wrapper" id="appsWrapper">
+    <button type="button" class="apps-btn" id="appsBtn" title="Мои сервисы">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+        <circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/>
+        <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+        <circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/>
+      </svg>
+    </button>
+
+    <div class="apps-popover" id="appsPopover">
+      <div class="service-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.5" y2="16.5"/>
+        </svg>
+        <input type="text" id="serviceFilterInput" placeholder="Найти сервис..." autocomplete="off">
+      </div>
+
+      <div class="services-grid" id="servicesGrid"></div>
+
+      <button type="button" class="add-service-toggle" id="toggleAddService">+ Добавить свой сервис</button>
+
+      <div class="add-service-form" id="addServiceForm">
+        <input type="text" id="newServiceName" placeholder="Название (напр. Карты или Диск)">
+        <input type="text" id="newServiceUrl" placeholder="Ссылка (напр. google.com)">
+        <button type="button" class="btn" id="saveServiceBtn" style="padding: 7px;">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Поисковая строка -->
+  <div class="search-wrapper">
+    <form class="yandex-bar" id="searchForm" method="GET">
+      <button type="button" class="engine-btn" id="engineBtn" title="Сменить поисковую систему"></button>
+
+      <textarea class="search-input" id="searchInput" name="q" rows="1" placeholder="Поиск в Google..." autocomplete="off"></textarea>
+
+      <div class="bar-actions">
+        <button type="button" class="clear-btn" id="clearBtn" title="Очистить">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+
+        <button type="submit" class="submit-btn" title="Найти">
+          <svg viewBox="0 0 24 24">
+            <polyline points="9 6 15 12 9 18"></polyline>
+          </svg>
+        </button>
+
+        <a class="ai-pill" id="aiLink" href="#" title="Открыть Режим ИИ Google">
+          <svg class="ai-sparkle" viewBox="0 0 24 24">
+            <path d="M12 2C12 7.52 16.48 12 22 12C16.48 12 12 16.48 12 22C12 16.48 7.52 12 2 12C7.52 12 12 7.52 12 2Z"/>
+          </svg>
+          <span>Google AI</span>
+        </a>
+      </div>
+    </form>
+
+    <div class="engine-menu" id="engineMenu"></div>
+  </div>
+
+  <!-- Выдвижное табло -->
+  <div class="dock-trigger">
+    <div class="dock-hint"></div>
+    <div class="dock" id="dock"></div>
+  </div>
+
+  <!-- Кнопка настроек -->
+  <button type="button" class="settings-btn" id="openSettings" title="Настройки">⚙</button>
+
+  <!-- Окно настроек -->
+  <div class="modal-overlay" id="modal">
+    <div class="modal">
+      <h2>Настройка страницы</h2>
+
+      <div class="section">
+        <label>Цвета поисковой строки (круглый спектр или HEX-код)</label>
+
+        <div class="color-row">
+          <span>Кнопка поиска</span>
+          <div class="color-controls">
+            <input type="color" class="color-circle" id="btnBgPicker" value="#4285f4" title="Выбрать цвет на круге">
+            <input type="text" class="hex-input" id="btnBgHex" value="#4285F4" maxlength="7" placeholder="#4285F4">
+          </div>
+        </div>
+
+        <div class="color-row">
+          <span>Стрелка на кнопке</span>
+          <div class="color-controls">
+            <input type="color" class="color-circle" id="arrowColorPicker" value="#ffffff" title="Выбрать цвет на круге">
+            <input type="text" class="hex-input" id="arrowColorHex" value="#FFFFFF" maxlength="7" placeholder="#FFFFFF">
+          </div>
+        </div>
+
+        <div class="color-row">
+          <span>Обводка поисковой строки</span>
+          <div class="color-controls">
+            <input type="color" class="color-circle" id="borderColorPicker" value="#555860" title="Выбрать цвет на круге">
+            <input type="text" class="hex-input" id="borderColorHex" value="#555860" maxlength="7" placeholder="#555860">
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-secondary" id="resetColors" style="width: 100%; margin-top: 4px;">Сбросить цвета по умолчанию</button>
+      </div>
+
+      <div class="section">
+        <label>Фоновое изображение</label>
+        <div class="row">
+          <input type="file" id="bgUpload" accept="image/*" style="display: none;">
+          <button type="button" class="btn" id="bgUploadTrigger">Загрузить фото с ПК</button>
+          <button type="button" class="btn btn-secondary" id="resetBg">Сбросить фон</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <label>Добавить ярлык в нижнее выдвижное табло</label>
+        <div class="row">
+          <input type="text" id="siteName" placeholder="Название (напр. YouTube)">
+          <input type="text" id="siteUrl" placeholder="Ссылка (youtube.com)">
+        </div>
+        <button type="button" class="btn" id="addSite" style="width: 100%;">Добавить ярлык</button>
+        <div class="items-list" id="linksList"></div>
+      </div>
+
+      <div class="section">
+        <label>Создать виджет из кода (HTML / CSS / JS или iframe)</label>
+        <div class="row">
+          <input type="text" id="widgetTitle" placeholder="Название виджета (напр. Часы)">
+        </div>
+        <textarea id="widgetCode" placeholder="Вставьте сюда код виджета..."></textarea>
+        <button type="button" class="btn" id="addWidget" style="width: 100%;">Превратить код в виджет</button>
+        <div class="items-list" id="widgetsList"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="closeSettings">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
