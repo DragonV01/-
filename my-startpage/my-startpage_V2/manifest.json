@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Minimalist Start Page",
+  "version": "1.4",
+  "description": "Минималистичная стартовая страница с выдвижным табло, виджетами и выбором поисковика.",
+  "icons": {
+    "16": "icon.png",
+    "48": "icon.png",
+    "128": "icon.png"
+  },
+  "action": {
+    "default_title": "Minimalist Start Page",
+    "default_icon": {
+      "16": "icon.png",
+      "32": "icon.png",
+      "48": "icon.png",
+      "128": "icon.png"
+    }
+  },
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  }
+}
